@@ -63,6 +63,7 @@ Reference: https://bimigroup.org/vmc-issuers/
 | ---------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | DigiCert   | `digicert.pem`                                                   | Active                                                                     |
 | GlobalSign | `gsverifiedmarkrootr42.pem`                                      | Active                                                                     |
+| GoDaddy    | `gd_vmark_root_ca-vmcr1.pem`                                     | Active                                                                     |
 | SSL.com    | `SSL.com-VMC-Root-2024-ECC.pem`, `SSL.com-VMC-Root-2024-RSA.pem` | Active                                                                     |
 | Entrust    | `entrust_vmc_specific.pem`                                       | Removed from BIMI issuers page (Feb 2025), kept for backward compatibility |
 

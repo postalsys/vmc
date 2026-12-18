@@ -19,7 +19,8 @@ const fixtures = {
     cnn: fs.readFileSync(Path.join(__dirname, 'fixtures', 'cnn.pem')),
     postal: fs.readFileSync(Path.join(__dirname, 'fixtures', 'postal_vmc.pem')),
     catchall: fs.readFileSync(Path.join(__dirname, 'fixtures', 'catchall.delivery.pem')),
-    globalsign: fs.readFileSync(Path.join(__dirname, 'fixtures', 'globalsign-vmc.pem'))
+    globalsign: fs.readFileSync(Path.join(__dirname, 'fixtures', 'globalsign-vmc.pem')),
+    godaddyIntermediate: fs.readFileSync(Path.join(__dirname, 'fixtures', 'godaddy-intermediate.pem'))
 };
 
 describe('Chain Validation Tests', () => {
@@ -31,6 +32,15 @@ describe('Chain Validation Tests', () => {
         const chain = validatedChain(certs, rootStore, new Date(CUR_DATE_FIXED));
         expect(chain).to.exist;
         expect(chain.length).to.equal(3);
+    });
+
+    it('Should anchor GoDaddy intermediate to the built-in GoDaddy root', async () => {
+        const rootStore = RootStore.create();
+        const certs = getCerts(fixtures.godaddyIntermediate);
+
+        const chain = validatedChain(certs, rootStore, new Date('2026-06-01T00:00:00.000Z'));
+        expect(chain).to.exist;
+        expect(chain.length).to.equal(1);
     });
 
     it('Should validate chain  (globalsign)', async () => {

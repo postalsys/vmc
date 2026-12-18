@@ -95,7 +95,7 @@ Class for managing trusted root certificates.
 
 #### RootStore.create([config])
 
-Creates a new RootStore instance preloaded with built-in VMC root certificates (DigiCert, Entrust, GlobalSign, SSL.com).
+Creates a new RootStore instance preloaded with built-in VMC root certificates (DigiCert, GlobalSign, GoDaddy, SSL.com, and the legacy Entrust root).
 
 #### rootStore.addCert(pem)
 

@@ -5,6 +5,7 @@ const fs = require('fs');
 const chai = require('chai');
 const expect = chai.expect;
 const Path = require('path');
+const { X509Certificate } = require('crypto');
 
 const { getCerts } = require('../lib/tools');
 const { RootStore } = require('../lib/root-store');
@@ -22,6 +23,29 @@ const fixtures = {
     globalsign: fs.readFileSync(Path.join(__dirname, 'fixtures', 'globalsign-vmc.pem')),
     godaddyIntermediate: fs.readFileSync(Path.join(__dirname, 'fixtures', 'godaddy-intermediate.pem'))
 };
+
+// Flip a bit in the signature (the last bytes of the DER). Names and key identifiers stay intact,
+// so only signature verification can tell the forged certificate apart from the real one.
+function tamperSignature(entry) {
+    const der = Buffer.from(entry.cert.raw);
+    der[der.length - 1] = der[der.length - 1] === 0 ? 1 : 0;
+    const pem = `-----BEGIN CERTIFICATE-----\n${der
+        .toString('base64')
+        .match(/.{1,64}/g)
+        .join('\n')}\n-----END CERTIFICATE-----\n`;
+    return { pem, cert: new X509Certificate(pem) };
+}
+
+function expectChainError(certs, now, code) {
+    let error;
+    try {
+        validatedChain(certs, RootStore.create(), new Date(now));
+    } catch (err) {
+        error = err;
+    }
+    expect(error, 'chain validation should have failed').to.exist;
+    expect(error.code).to.equal(code);
+}
 
 describe('Chain Validation Tests', () => {
     it('Should validate chain', async () => {
@@ -41,6 +65,41 @@ describe('Chain Validation Tests', () => {
         const chain = validatedChain(certs, rootStore, new Date('2026-06-01T00:00:00.000Z'));
         expect(chain).to.exist;
         expect(chain.length).to.equal(1);
+    });
+
+    it('Should reject a leaf with a forged signature', async () => {
+        const certs = getCerts(fixtures.cnn);
+        certs[0] = tamperSignature(certs[0]);
+        expectChainError(certs, CUR_DATE_FIXED, 'INVALID_SIGNATURE');
+    });
+
+    it('Should reject an intermediate with a forged signature', async () => {
+        const certs = getCerts(fixtures.cnn);
+        certs[1] = tamperSignature(certs[1]);
+        expectChainError(certs, CUR_DATE_FIXED, 'INVALID_SIGNATURE');
+    });
+
+    it('Should reject a forged intermediate when the bundle omits the root', async () => {
+        const certs = getCerts(fixtures.cnn).slice(0, 2);
+        certs[1] = tamperSignature(certs[1]);
+        expectChainError(certs, CUR_DATE_FIXED, 'INVALID_SIGNATURE');
+    });
+
+    it('Should reject a forged copy of a trusted root', async () => {
+        const certs = getCerts(fixtures.cnn);
+        certs[2] = tamperSignature(certs[2]);
+        expectChainError(certs, CUR_DATE_FIXED, 'INVALID_SIGNATURE');
+    });
+
+    it('Should reject a forged GoDaddy intermediate', async () => {
+        const certs = getCerts(fixtures.godaddyIntermediate).map(tamperSignature);
+        expectChainError(certs, '2026-06-01T00:00:00.000Z', 'INVALID_SIGNATURE');
+    });
+
+    it('Should validate chain without the root in the bundle', async () => {
+        const certs = getCerts(fixtures.cnn).slice(0, 2);
+        const chain = validatedChain(certs, RootStore.create(), new Date(CUR_DATE_FIXED));
+        expect(chain.length).to.equal(2);
     });
 
     it('Should validate chain  (globalsign)', async () => {

@@ -108,14 +108,15 @@ Adds a trusted root certificate to the store.
 
 All errors include a `code` property for programmatic handling:
 
-| Code                             | Description                                     |
-| -------------------------------- | ----------------------------------------------- |
-| `INVALID_CERT_BUNDLE`            | Empty or invalid PEM certificate bundle         |
-| `INVALID_CHAIN`                  | Certificate chain validation failed             |
-| `INVALID_LOGOTYPE_EXT`           | Certificate missing required logotype extension |
-| `CERTIFICATE_VERIFICATION_ERROR` | Certificate expired or not yet valid            |
-| `SELF_SIGNED_CERT_IN_CHAIN`      | No trusted root found for the certificate chain |
-| `BIMI_EXT_KEY_MISSING`           | Certificate missing BIMI Extended Key Usage OID |
+| Code                             | Description                                                |
+| -------------------------------- | ---------------------------------------------------------- |
+| `INVALID_CERT_BUNDLE`            | Empty or invalid PEM certificate bundle                    |
+| `INVALID_CHAIN`                  | Certificate chain validation failed                        |
+| `INVALID_SIGNATURE`              | A certificate signature does not verify against its issuer |
+| `INVALID_LOGOTYPE_EXT`           | Certificate missing required logotype extension            |
+| `CERTIFICATE_VERIFICATION_ERROR` | Certificate expired or not yet valid                       |
+| `SELF_SIGNED_CERT_IN_CHAIN`      | No trusted root found for the certificate chain            |
+| `BIMI_EXT_KEY_MISSING`           | Certificate missing BIMI Extended Key Usage OID            |
 
 ```javascript
 try {

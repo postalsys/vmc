@@ -11,7 +11,11 @@ const OUTPUT_FILE = path.join(__dirname, 'data', 'root-store.json');
 
 // Returns the root store contents built from the PEM files, in the same form as data/root-store.json
 function buildRootStore() {
-    const pemFiles = fs.readdirSync(ROOT_STORE_DIR).filter(file => file.endsWith('.pem'));
+    // Sorted, as directory listing order differs between file systems
+    const pemFiles = fs
+        .readdirSync(ROOT_STORE_DIR)
+        .filter(file => file.endsWith('.pem'))
+        .sort();
 
     const rootCerts = [];
     for (const file of pemFiles) {

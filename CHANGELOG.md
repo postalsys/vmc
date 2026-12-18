@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/postalsys/vmc/compare/v1.1.5...v1.2.0) (2026-12-18)
+
+
+### Features
+
+* trust the GoDaddy Verified Mark root ([a486133](https://github.com/postalsys/vmc/commit/a486133dfcad02c0a537ee8d72ea6700543ea469))
+
+
+### Bug Fixes
+
+* build the root store in a stable file order ([1e23e7d](https://github.com/postalsys/vmc/commit/1e23e7d225dd5fedc58cb2455fe0dba7bcffc43c))
+* harden bundle, subject and logo parsing; mint test chains ([8c4059c](https://github.com/postalsys/vmc/commit/8c4059c059d008fced1ead02fe0934397f2a4c4a))
+* verify certificate signatures during chain validation ([1189960](https://github.com/postalsys/vmc/commit/11899607e69e1af8d32cc9d657531e73417f8430))
+
 ## [1.1.5](https://github.com/postalsys/vmc/compare/v1.1.4...v1.1.5) (2026-06-23)
 
 

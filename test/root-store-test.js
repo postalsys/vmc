@@ -7,6 +7,7 @@ const expect = chai.expect;
 const Path = require('path');
 
 const { RootStore } = require('../lib/root-store');
+const { buildRootStore, OUTPUT_FILE } = require('../build-root-store');
 
 chai.config.includeStack = true;
 
@@ -37,6 +38,27 @@ describe('Root Store Tests', () => {
             expect(rootCert.subject).to.include(`CN=${name}`);
         });
     }
+
+    it('Should match the PEM files in data/root-store (run npm run root-store)', async () => {
+        expect(fs.readFileSync(OUTPUT_FILE, 'utf8')).to.equal(buildRootStore());
+    });
+
+    it('Should only contain valid, self-signed CA certificates', async () => {
+        let rootStore = RootStore.create();
+        expect(rootStore.rootCerts.length).to.equal(JSON.parse(fs.readFileSync(OUTPUT_FILE, 'utf8')).length);
+
+        for (const cert of rootStore.rootCerts) {
+            expect(cert.ca, cert.subject).to.be.true;
+            expect(cert.checkIssued(cert), cert.subject).to.be.true;
+            expect(cert.verify(cert.publicKey), cert.subject).to.be.true;
+            expect(new Date(cert.validTo) > new Date(), cert.subject).to.be.true;
+        }
+    });
+
+    it('Should reject a malformed certificate', async () => {
+        let rootStore = RootStore.create();
+        expect(() => rootStore.addCert('not a certificate')).to.throw();
+    });
 
     it('Should add extra cert to Root Store', async () => {
         let rootStore = RootStore.create();

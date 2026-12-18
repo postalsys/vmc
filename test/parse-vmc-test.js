@@ -7,8 +7,13 @@ const expect = chai.expect;
 const Path = require('path');
 const crypto = require('crypto');
 
+const { AsnParser, AsnSerializer } = require('@peculiar/asn1-schema');
+const { Certificate } = require('@peculiar/asn1-x509');
+
 const { getCerts } = require('../lib/tools');
 const { parseVMC } = require('../lib/parse-vmc');
+const { mintChain, mintBareCertificate } = require('./helpers/mint');
+const { expectError } = require('./helpers/expect-error');
 
 chai.config.includeStack = true;
 
@@ -44,13 +49,28 @@ describe('VMC Parser Tests', () => {
     });
 
     it('Should throw INVALID_LOGOTYPE_EXT for certificate without logotype extension', async () => {
-        try {
-            // digicert.pem is a root certificate without logotype extension
-            await parseVMC(fixtures.digicert[0].cert.raw);
-            expect.fail('Should have thrown an error');
-        } catch (err) {
-            expect(err).to.exist;
-            expect(err.code).to.equal('INVALID_LOGOTYPE_EXT');
-        }
+        // digicert.pem is a root certificate without logotype extension
+        await expectError(() => parseVMC(fixtures.digicert[0].cert.raw), 'INVALID_LOGOTYPE_EXT');
+    });
+
+    it('Should throw INVALID_LOGOTYPE_EXT for certificate with an empty extension list', async () => {
+        await expectError(async () => parseVMC(await mintBareCertificate()), 'INVALID_LOGOTYPE_EXT');
+    });
+
+    it('Should throw INVALID_LOGOTYPE_EXT for certificate without an extensions field', async () => {
+        const cert = AsnParser.parse(await mintBareCertificate(), Certificate);
+        cert.tbsCertificate.extensions = undefined;
+        await expectError(() => parseVMC(Buffer.from(AsnSerializer.serialize(cert))), 'INVALID_LOGOTYPE_EXT');
+    });
+
+    it('Should throw INVALID_LOGOTYPE_EXT for a malformed logotype extension', async () => {
+        const chain = await mintChain({ rawLogotype: Buffer.from('not asn.1') });
+        await expectError(() => parseVMC(chain.leaf.cert.rawData), 'INVALID_LOGOTYPE_EXT');
+    });
+
+    it('Should throw INVALID_LOGOTYPE_EXT for a logotype extension without an image', async () => {
+        // An empty SEQUENCE is a valid LogotypeExtn with no subject logo
+        const chain = await mintChain({ rawLogotype: Buffer.from([0x30, 0x00]) });
+        await expectError(() => parseVMC(chain.leaf.cert.rawData), 'INVALID_LOGOTYPE_EXT');
     });
 });

@@ -19,7 +19,9 @@ const fixtures = {
     postal: fs.readFileSync(Path.join(__dirname, 'fixtures', 'postal_vmc.pem')),
     catchall: fs.readFileSync(Path.join(__dirname, 'fixtures', 'catchall.delivery.pem')),
     paypal: fs.readFileSync(Path.join(__dirname, 'fixtures', 'paypal_vmc.pem')),
-    xometry: fs.readFileSync(Path.join(__dirname, 'fixtures', 'xometry_cmc.pem'))
+    xometry: fs.readFileSync(Path.join(__dirname, 'fixtures', 'xometry_cmc.pem')),
+    redshift: fs.readFileSync(Path.join(__dirname, 'fixtures', 'redshift.pem')),
+    globalsign: fs.readFileSync(Path.join(__dirname, 'fixtures', 'globalsign-vmc.pem'))
 };
 
 describe('Logo Validation Tests', () => {
@@ -57,5 +59,20 @@ describe('Logo Validation Tests', () => {
         expect(logo.certificate.subject.trademarkRegistration).to.not.exist;
 
         expect(logo.certificate.fingerprint).to.equal('2B:8C:D4:79:2F:CA:C4:5A:A2:CC:7C:01:F3:DD:9A:60:5A:DE:43:A7');
+    });
+
+    it('Should validate an Entrust VMC against the legacy Entrust root', async () => {
+        let logo = await vmc(fixtures.redshift, { now: new Date('2022-01-01T00:00:00.000Z') });
+
+        expect(logo.validHash).to.be.true;
+        expect(logo.hashAlgo).to.equal('sha256');
+        expect(logo.certificate.issuer.commonName).to.equal('Entrust Verified Mark CA - VMC2');
+    });
+
+    it('Should validate a GlobalSign VMC', async () => {
+        let logo = await vmc(fixtures.globalsign, { now: new Date('2025-04-21T11:15:01.885Z') });
+
+        expect(logo.validHash).to.be.true;
+        expect(logo.certificate.issuer.commonName).to.equal('GlobalSign GCC R42 Verified Mark CA 2023');
     });
 });

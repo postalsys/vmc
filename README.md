@@ -56,7 +56,7 @@ Parses and validates a VMC/CMC certificate bundle.
 
 **Parameters:**
 
-- `pem` (Buffer|string) - PEM-encoded certificate bundle containing the leaf certificate and any intermediate certificates
+- `pem` (Buffer|string) - PEM-encoded certificate bundle, ordered from the leaf certificate to the root. The root itself may be left out. Non-certificate PEM blocks are ignored.
 - `options` (object, optional)
     - `rootStore` (RootStore) - Custom root store for certificate validation. Defaults to built-in VMC root certificates.
     - `now` (Date) - Date to use for certificate validity checks. Defaults to current time.
@@ -69,7 +69,7 @@ Parses and validates a VMC/CMC certificate bundle.
   mediaType: 'image/svg+xml',
   hashAlgo: 'sha256',       // Hash algorithm used
   hashValue: '07001de5...',  // Hex-encoded hash of the logo
-  validHash: true,          // Whether the logo hash is valid
+  validHash: true,          // true or false when the certificate has a logo hash, undefined otherwise
   logoFile: 'PHN2ZyB4...',  // Base64-encoded logo file (SVG)
   certificate: {
     subject: {
@@ -77,7 +77,8 @@ Parses and validates a VMC/CMC certificate bundle.
       organizationName: 'Example Corp',
       countryName: 'US',
       trademarkRegistration: '1234567',
-      // ... other fields
+      markType: 'Registered Mark',
+      // ... other fields, a repeated attribute is returned as an array of values
     },
     subjectAltName: ['example.com'],
     fingerprint: '17:B3:94:...',
@@ -88,6 +89,14 @@ Parses and validates a VMC/CMC certificate bundle.
   }
 }
 ```
+
+**What is checked:** every signature in the chain, up to a trusted root; certificate validity periods; that every issuer is a CA; that the leaf has the BIMI Extended Key Usage; and that the embedded logo is a gzip compressed data URL, at most 1 MiB once decompressed.
+
+**What is left to the caller:**
+
+- `validHash: false` (the logo does not match the hash in the certificate) is returned, not thrown. Check it before using the logo.
+- `certificate.subjectAltName` is not compared against the sender domain.
+- Revocation (CRL, OCSP) and Certificate Transparency are not checked.
 
 ### RootStore
 
@@ -108,15 +117,15 @@ Adds a trusted root certificate to the store.
 
 All errors include a `code` property for programmatic handling:
 
-| Code                             | Description                                                |
-| -------------------------------- | ---------------------------------------------------------- |
-| `INVALID_CERT_BUNDLE`            | Empty or invalid PEM certificate bundle                    |
-| `INVALID_CHAIN`                  | Certificate chain validation failed                        |
-| `INVALID_SIGNATURE`              | A certificate signature does not verify against its issuer |
-| `INVALID_LOGOTYPE_EXT`           | Certificate missing required logotype extension            |
-| `CERTIFICATE_VERIFICATION_ERROR` | Certificate expired or not yet valid                       |
-| `SELF_SIGNED_CERT_IN_CHAIN`      | No trusted root found for the certificate chain            |
-| `BIMI_EXT_KEY_MISSING`           | Certificate missing BIMI Extended Key Usage OID            |
+| Code                             | Description                                                 |
+| -------------------------------- | ----------------------------------------------------------- |
+| `INVALID_CERT_BUNDLE`            | Empty bundle, or a certificate in it could not be parsed    |
+| `INVALID_CHAIN`                  | Certificates do not form a chain, or are not leaf first     |
+| `INVALID_SIGNATURE`              | A certificate signature does not verify against its issuer  |
+| `INVALID_LOGOTYPE_EXT`           | Logotype extension missing or malformed, or logo invalid    |
+| `CERTIFICATE_VERIFICATION_ERROR` | Certificate expired or not yet valid, or issuer is not a CA |
+| `SELF_SIGNED_CERT_IN_CHAIN`      | No trusted root found for the certificate chain             |
+| `BIMI_EXT_KEY_MISSING`           | Certificate missing BIMI Extended Key Usage OID             |
 
 ```javascript
 try {
@@ -130,8 +139,10 @@ try {
 
 ## VMC vs CMC
 
-- **VMC (Verified Mark Certificate)** - Requires a registered trademark
-- **CMC (Common Mark Certificate)** - For marks without trademark registration (Prior Use Mark, Modified Registered Mark)
+- **VMC (Verified Mark Certificate)** - mark types Registered Mark and Government Mark
+- **CMC (Common Mark Certificate)** - mark types Prior Use Mark, Modified Registered Mark and Provisional Mark
+
+The mark type comes from the `markType` subject attribute, as defined in the MC Requirements. A certificate without it is reported as a VMC.
 
 The `type` field in the response indicates which certificate type was used.
 

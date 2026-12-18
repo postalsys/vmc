@@ -19,14 +19,23 @@ describe('CertInfo Tests', () => {
     it('Should return all expected fields', () => {
         const info = certInfo(fixtures.cnn[0].cert);
 
-        expect(info).to.exist;
-        expect(info).to.have.property('subject');
-        expect(info).to.have.property('subjectAltName');
-        expect(info).to.have.property('fingerprint');
-        expect(info).to.have.property('serialNumber');
-        expect(info).to.have.property('validFrom');
-        expect(info).to.have.property('validTo');
-        expect(info).to.have.property('issuer');
+        expect(Object.keys(info)).to.deep.equal(['subject', 'subjectAltName', 'fingerprint', 'serialNumber', 'validFrom', 'validTo', 'issuer']);
+        expect(info.serialNumber).to.equal(fixtures.cnn[0].cert.serialNumber);
+        expect(info.validFrom).to.equal('2021-08-12T00:00:00.000Z');
+        expect(info.validTo).to.equal('2022-08-12T23:59:59.000Z');
+    });
+
+    it('Should return only DNS names from subjectAltName', () => {
+        const cert = {
+            subject: 'CN=example.com',
+            issuer: 'CN=Issuer',
+            subjectAltName: 'DNS:example.com, IP Address:192.0.2.1, email:info@example.com, DNS:www.example.com'
+        };
+        expect(certInfo(cert).subjectAltName).to.deep.equal(['example.com', 'www.example.com']);
+    });
+
+    it('Should return an empty list when there is no subjectAltName', () => {
+        expect(certInfo({ subject: 'CN=example.com', issuer: 'CN=Issuer' }).subjectAltName).to.deep.equal([]);
     });
 
     it('Should parse subject correctly', () => {
@@ -69,7 +78,7 @@ describe('CertInfo Tests', () => {
     it('Should parse issuer correctly', () => {
         const info = certInfo(fixtures.cnn[0].cert);
 
-        expect(info.issuer).to.be.an('object');
-        expect(info.issuer.commonName).to.exist;
+        expect(info.issuer.commonName).to.equal('DigiCert Verified Mark RSA4096 SHA256 2021 CA1');
+        expect(info.issuer.organizationName).to.equal('DigiCert, Inc.');
     });
 });

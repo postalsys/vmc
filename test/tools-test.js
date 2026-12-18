@@ -8,6 +8,7 @@ const Path = require('path');
 const { X509Certificate } = require('crypto');
 
 const { getCerts, parsePemBundle, getDateString, parseSubject } = require('../lib/tools');
+const { expectError } = require('./helpers/expect-error');
 
 chai.config.includeStack = true;
 
@@ -73,6 +74,10 @@ describe('Tools Tests', () => {
             let certs = getCerts('');
             expect(certs).to.equal(false);
         });
+
+        it('Should throw INVALID_CERT_BUNDLE for a malformed certificate', async () => {
+            await expectError(() => getCerts('-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n'), 'INVALID_CERT_BUNDLE');
+        });
     });
 
     describe('parsePemBundle Edge Cases', () => {
@@ -84,6 +89,13 @@ describe('Tools Tests', () => {
         it('Should return null for empty string', async () => {
             let certs = parsePemBundle('');
             expect(certs).to.be.null;
+        });
+
+        it('Should only return certificate blocks', async () => {
+            const bundle = fixtures.digicert.toString() + '-----BEGIN PRIVATE KEY-----\nMIIB\n-----END PRIVATE KEY-----\n';
+            const certs = parsePemBundle(bundle);
+            expect(certs.length).to.equal(1);
+            expect(certs[0]).to.include('BEGIN CERTIFICATE');
         });
 
         it('Should return null for invalid PEM content', async () => {
@@ -128,6 +140,10 @@ describe('Tools Tests', () => {
             };
             let result = getDateString(obj);
             expect(result).to.equal('2024-01-15T10:30:00.000Z');
+        });
+
+        it('Should return null for an object without string conversion', async () => {
+            expect(getDateString(Object.create(null))).to.be.null;
         });
 
         it('Should handle object with only toString method', async () => {
@@ -184,6 +200,75 @@ describe('Tools Tests', () => {
             let result = parseSubject(subject);
 
             expect(result.organizationName).to.equal('Company Name');
+        });
+
+        it('Should unescape RFC 2253 special characters', async () => {
+            let result = parseSubject('O=A\\+B \\"C\\" \\<D\\> \\; \\\\ E\\=F');
+            expect(result.organizationName).to.equal('A+B "C" <D> ; \\ E=F');
+        });
+
+        it('Should decode hex escaped control characters', async () => {
+            let result = parseSubject('O=Line\\0ABreak');
+            expect(result.organizationName).to.equal('Line\nBreak');
+        });
+
+        it('Should not treat an escaped backslash followed by hex digits as a hex escape', async () => {
+            let result = parseSubject('O=A\\\\41');
+            expect(result.organizationName).to.equal('A\\41');
+        });
+
+        it('Should return repeated attributes as an array', async () => {
+            let result = parseSubject('CN=example.com\nOU=One\nOU=Two\nOU=Three');
+            expect(result.commonName).to.equal('example.com');
+            expect(result.organizationalUnitName).to.deep.equal(['One', 'Two', 'Three']);
+        });
+
+        it('Should name the MC Requirements subject OIDs', async () => {
+            let result = parseSubject(
+                [
+                    '1.3.6.1.4.1.53087.1.2=USPTO',
+                    '1.3.6.1.4.1.53087.1.3=US',
+                    '1.3.6.1.4.1.53087.1.5=LEI1',
+                    '1.3.6.1.4.1.53087.1.13=Government Mark',
+                    '1.3.6.1.4.1.53087.3.2=US',
+                    '1.3.6.1.4.1.53087.3.3=Virginia',
+                    '1.3.6.1.4.1.53087.3.4=Arlington',
+                    '1.3.6.1.4.1.53087.3.5=Statute 1',
+                    '1.3.6.1.4.1.53087.3.6=https://example.com/statute',
+                    '1.3.6.1.4.1.53087.4.1=Pilot',
+                    '1.3.6.1.4.1.53087.5.1=https://example.com/prior',
+                    'jurisdictionC=US',
+                    'jurisdictionST=Delaware',
+                    'jurisdictionL=Dover'
+                ].join('\n')
+            );
+
+            expect(result).to.deep.equal({
+                trademarkOfficeName: 'USPTO',
+                trademarkCountryOrRegionName: 'US',
+                legalEntityIdentifier: 'LEI1',
+                markType: 'Government Mark',
+                statuteCountryName: 'US',
+                statuteStateOrProvinceName: 'Virginia',
+                statuteLocalityName: 'Arlington',
+                statuteCitation: 'Statute 1',
+                statuteURL: 'https://example.com/statute',
+                pilotIdentifier: 'Pilot',
+                priorUseMarkSourceURL: 'https://example.com/prior',
+                jurisdictionCountryName: 'US',
+                jurisdictionStateOrProvinceName: 'Delaware',
+                jurisdictionLocalityName: 'Dover'
+            });
+        });
+
+        it('Should keep a value that only looks like a JSON string', async () => {
+            let result = parseSubject('O="unterminated');
+            expect(result.organizationName).to.equal('"unterminated');
+        });
+
+        it('Should skip lines without a separator', async () => {
+            let result = parseSubject('CN=example.com\ngarbage');
+            expect(result).to.deep.equal({ commonName: 'example.com' });
         });
 
         it('Should handle all standard OIDs', async () => {

@@ -75,8 +75,15 @@ The library handles these trademark-related OIDs in certificate subjects:
 - `1.3.6.1.4.1.53087.1.3` - trademarkCountryOrRegionName
 - `1.3.6.1.4.1.53087.1.4` - trademarkRegistration
 - `1.3.6.1.4.1.53087.1.6` - wordMark
-- `1.3.6.1.4.1.53087.1.13` - markType (determines VMC vs CMC type)
+- `1.3.6.1.4.1.53087.1.13` - markType (determines VMC vs CMC type: Registered Mark and Government Mark are VMC; Prior Use Mark, Modified Registered Mark and Provisional Mark are CMC)
+- `1.3.6.1.4.1.53087.3.2` to `.3.6` - statute fields for Government Marks, `1.3.6.1.4.1.53087.5.1` - priorUseMarkSourceURL
+
+Source for the certificate profile: the MC Requirements ("Minimum Security Requirements for Issuance of Mark Certificates", v1.8) at https://bimigroup.org/resources/
 
 ## Testing
 
-Tests use Mocha + Chai. Test fixtures are PEM certificate bundles in `test/fixtures/`.
+Tests use Mocha + Chai. Test fixtures are real PEM certificate bundles in `test/fixtures/`, validated at fixed dates.
+
+`test/helpers/mint.js` mints throwaway root, intermediate and VMC chains with fresh keys at test time (`mintChain(options)`), including deliberately broken variants (bad hash, uncompressed logo, missing EKU, expired or non-CA issuer, wrong order and more). Prefer it for new edge cases; keep real fixtures for checking that real CA output parses. Assert errors with `expectError(fn, code)` from `test/helpers/expect-error.js`.
+
+`data/root-store.json` must match `npm run root-store` output; a test enforces this.

@@ -7,6 +7,7 @@ const expect = chai.expect;
 const Path = require('path');
 
 const { vmc, RootStore } = require('../lib/vmc');
+const { expectError } = require('./helpers/expect-error');
 
 chai.config.includeStack = true;
 
@@ -20,33 +21,31 @@ const fixtures = {
 describe('VMC Function Tests', () => {
     describe('Error Cases', () => {
         it('Should throw INVALID_CERT_BUNDLE for empty certificate bundle', async () => {
-            try {
-                await vmc('');
-                expect.fail('Should have thrown an error');
-            } catch (err) {
-                expect(err).to.exist;
-                expect(err.code).to.equal('INVALID_CERT_BUNDLE');
-            }
+            await expectError(() => vmc(''), 'INVALID_CERT_BUNDLE');
         });
 
         it('Should throw INVALID_CERT_BUNDLE for null certificate bundle', async () => {
-            try {
-                await vmc(null);
-                expect.fail('Should have thrown an error');
-            } catch (err) {
-                expect(err).to.exist;
-                expect(err.code).to.equal('INVALID_CERT_BUNDLE');
-            }
+            await expectError(() => vmc(null), 'INVALID_CERT_BUNDLE');
         });
 
         it('Should throw INVALID_CERT_BUNDLE for undefined certificate bundle', async () => {
-            try {
-                await vmc(undefined);
-                expect.fail('Should have thrown an error');
-            } catch (err) {
-                expect(err).to.exist;
-                expect(err.code).to.equal('INVALID_CERT_BUNDLE');
-            }
+            await expectError(() => vmc(undefined), 'INVALID_CERT_BUNDLE');
+        });
+
+        it('Should throw INVALID_CERT_BUNDLE for a malformed certificate block', async () => {
+            const pem = '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n';
+            const err = await expectError(() => vmc(pem), 'INVALID_CERT_BUNDLE');
+            expect(err.cause).to.exist;
+        });
+
+        it('Should throw INVALID_CERT_BUNDLE for a bundle with only a private key', async () => {
+            await expectError(() => vmc('-----BEGIN PRIVATE KEY-----\nMIIB\n-----END PRIVATE KEY-----\n'), 'INVALID_CERT_BUNDLE');
+        });
+
+        it('Should ignore non-certificate blocks in the bundle', async () => {
+            const pem = fixtures.paypal.toString() + '-----BEGIN PRIVATE KEY-----\nMIIB\n-----END PRIVATE KEY-----\n';
+            const logo = await vmc(pem, { now: new Date(CUR_DATE_FIXED_2) });
+            expect(logo.certificate.subjectAltName).to.deep.equal(['paypal.com']);
         });
     });
 

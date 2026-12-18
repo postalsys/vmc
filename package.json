@@ -1,6 +1,6 @@
 {
     "name": "@postalsys/vmc",
-    "version": "1.1.5",
+    "version": "1.2.0",
     "description": "Parse VMC logo files",
     "main": "lib/vmc.js",
     "files": [

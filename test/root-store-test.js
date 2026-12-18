@@ -40,7 +40,8 @@ describe('Root Store Tests', () => {
     }
 
     it('Should match the PEM files in data/root-store (run npm run root-store)', async () => {
-        expect(fs.readFileSync(OUTPUT_FILE, 'utf8')).to.equal(buildRootStore());
+        // Compare contents, not text: Windows checkouts may convert the file to CRLF line endings
+        expect(JSON.parse(fs.readFileSync(OUTPUT_FILE, 'utf8'))).to.deep.equal(JSON.parse(buildRootStore()));
     });
 
     it('Should only contain valid, self-signed CA certificates', async () => {

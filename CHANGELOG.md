@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/postalsys/vmc/compare/v1.2.0...v1.2.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* reject CA leaf certificates and enforce issuer path length limits ([c5d3642](https://github.com/postalsys/vmc/commit/c5d364274a5e586940fd9d275a47fa36fae83e83))
+
 ## [1.2.0](https://github.com/postalsys/vmc/compare/v1.1.5...v1.2.0) (2026-12-18)
 
 

@@ -90,7 +90,7 @@ Parses and validates a VMC/CMC certificate bundle.
 }
 ```
 
-**What is checked:** every signature in the chain, up to a trusted root; certificate validity periods; that every issuer is a CA; that the leaf has the BIMI Extended Key Usage; and that the embedded logo is a gzip compressed data URL, at most 1 MiB once decompressed.
+**What is checked:** every signature in the chain, up to a trusted root; certificate validity periods, including a trusted root that the bundle leaves out; that every issuer is a CA and its path length limit allows the chain; that the leaf is not a CA and has the BIMI Extended Key Usage; and that the embedded logo is a gzip compressed data URL, at most 1 MiB once decompressed.
 
 **What is left to the caller:**
 
@@ -117,15 +117,15 @@ Adds a trusted root certificate to the store.
 
 All errors include a `code` property for programmatic handling:
 
-| Code                             | Description                                                 |
-| -------------------------------- | ----------------------------------------------------------- |
-| `INVALID_CERT_BUNDLE`            | Empty bundle, or a certificate in it could not be parsed    |
-| `INVALID_CHAIN`                  | Certificates do not form a chain, or are not leaf first     |
-| `INVALID_SIGNATURE`              | A certificate signature does not verify against its issuer  |
-| `INVALID_LOGOTYPE_EXT`           | Logotype extension missing or malformed, or logo invalid    |
-| `CERTIFICATE_VERIFICATION_ERROR` | Certificate expired or not yet valid, or issuer is not a CA |
-| `SELF_SIGNED_CERT_IN_CHAIN`      | No trusted root found for the certificate chain             |
-| `BIMI_EXT_KEY_MISSING`           | Certificate missing BIMI Extended Key Usage OID             |
+| Code                             | Description                                                                                        |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `INVALID_CERT_BUNDLE`            | Empty bundle, or a certificate in it could not be parsed                                           |
+| `INVALID_CHAIN`                  | Certificates do not form a chain, are not leaf first, or the chain is longer than an issuer allows |
+| `INVALID_SIGNATURE`              | A certificate signature does not verify against its issuer                                         |
+| `INVALID_LOGOTYPE_EXT`           | Logotype extension missing or malformed, or logo invalid                                           |
+| `CERTIFICATE_VERIFICATION_ERROR` | Certificate expired or not yet valid, issuer is not a CA, or the leaf is a CA                      |
+| `SELF_SIGNED_CERT_IN_CHAIN`      | No trusted root found for the certificate chain                                                    |
+| `BIMI_EXT_KEY_MISSING`           | Certificate missing BIMI Extended Key Usage OID                                                    |
 
 ```javascript
 try {

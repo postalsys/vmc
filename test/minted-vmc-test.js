@@ -148,6 +148,34 @@ describe('Minted VMC Tests', () => {
             expect(err.message).to.include('not a certificate authority');
         });
 
+        it('Should reject a leaf that is a certificate authority', async () => {
+            const err = await expectMintedError({ leafIsCa: true }, 'CERTIFICATE_VERIFICATION_ERROR');
+            expect(err.message).to.include('Leaf certificate must not be a certificate authority');
+        });
+
+        it('Should reject an expired root that is not in the bundle', async () => {
+            await expectMintedError({ rootNotAfter: daysFromMintNow(-1) }, 'CERTIFICATE_VERIFICATION_ERROR');
+        });
+
+        it('Should reject an expired root that is in the bundle', async () => {
+            await expectMintedError({ rootNotAfter: daysFromMintNow(-1), includeRoot: true }, 'CERTIFICATE_VERIFICATION_ERROR');
+        });
+
+        it('Should accept issuers whose path length allows the chain', async () => {
+            const logo = await mintAndValidate({ rootPathLen: 1, intermediatePathLen: 0, includeRoot: true });
+            expect(logo.type).to.equal('VMC');
+            await mintAndValidate({ rootPathLen: 1 });
+        });
+
+        for (const includeRoot of [false, true]) {
+            it(`Should reject a root whose path length forbids intermediates (root ${includeRoot ? 'in' : 'not in'} the bundle)`, async () => {
+                const err = await expectMintedError({ rootPathLen: 0, includeRoot }, 'INVALID_CHAIN');
+                expect(err.message).to.include('longer than the issuer allows');
+                expect(err.details.pathLenConstraint).to.equal(0);
+                expect(err.details.certificate.subject.commonName).to.equal('Test Verified Mark Root CA');
+            });
+        }
+
         it('Should include certificate details in chain errors', async () => {
             const err = await expectMintedError({ eku: false }, 'BIMI_EXT_KEY_MISSING');
             expect(err.details.certificate.subject.commonName).to.equal('Example Corp');

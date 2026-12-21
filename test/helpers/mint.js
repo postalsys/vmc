@@ -51,11 +51,11 @@ function toPem(cert) {
     return cert.toString('pem') + '\n';
 }
 
-async function createCert({ name, issuer, keyType = 'ec', ca, extensions = [], notBefore, notAfter }) {
+async function createCert({ name, issuer, keyType = 'ec', ca, pathLen, extensions = [], notBefore, notAfter }) {
     const keys = await generateKeys(keyType);
     const issuerName = issuer ? issuer.cert.subjectName : name;
 
-    const allExtensions = [new x509.BasicConstraintsExtension(ca, undefined, true), await x509.SubjectKeyIdentifierExtension.create(keys.publicKey)];
+    const allExtensions = [new x509.BasicConstraintsExtension(ca, pathLen, true), await x509.SubjectKeyIdentifierExtension.create(keys.publicKey)];
     if (issuer) {
         allExtensions.push(await x509.AuthorityKeyIdentifierExtension.create(issuer.keys.publicKey));
     }
@@ -140,7 +140,8 @@ function leafSubject({ commonName, markType, trademarkRegistration, extraSubject
  *
  * Leaf options: svg, compress, dataUrlPrefix, logotypeURI, rawLogotype, mediaType, hashAlg, hashOid, badHash, omitHash, omitLogotype,
  *   eku, commonName, markType, trademarkRegistration, extraSubject, san, notBefore, notAfter
- * Chain options: keyType, intermediateKeyType, intermediateNotAfter, intermediateIsCa, includeRoot
+ * Chain options: keyType, intermediateKeyType, intermediateNotAfter, intermediateIsCa, intermediatePathLen, rootNotAfter,
+ *   rootPathLen, leafIsCa, includeRoot
  */
 async function mintChain(options = {}) {
     const opts = Object.assign(
@@ -160,6 +161,8 @@ async function mintChain(options = {}) {
             notAfter: daysFromMintNow(300),
             intermediateNotAfter: daysFromMintNow(3650),
             intermediateIsCa: true,
+            rootNotAfter: daysFromMintNow(7300),
+            leafIsCa: false,
             includeRoot: false
         },
         options
@@ -172,8 +175,9 @@ async function mintChain(options = {}) {
         ]),
         keyType: opts.keyType,
         ca: true,
+        pathLen: opts.rootPathLen,
         notBefore: daysFromMintNow(-365),
-        notAfter: daysFromMintNow(7300)
+        notAfter: opts.rootNotAfter
     });
 
     const intermediate = await createCert({
@@ -184,6 +188,7 @@ async function mintChain(options = {}) {
         issuer: root,
         keyType: opts.intermediateKeyType || opts.keyType,
         ca: opts.intermediateIsCa,
+        pathLen: opts.intermediatePathLen,
         extensions: [new x509.ExtendedKeyUsageExtension([BIMI_EKU])],
         notBefore: daysFromMintNow(-365),
         notAfter: opts.intermediateNotAfter
@@ -201,7 +206,7 @@ async function mintChain(options = {}) {
         name: leafSubject(opts),
         issuer: intermediate,
         keyType: opts.keyType,
-        ca: false,
+        ca: opts.leafIsCa,
         extensions: leafExtensions,
         notBefore: opts.notBefore,
         notAfter: opts.notAfter

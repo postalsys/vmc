@@ -53,12 +53,10 @@ describe('Chain Validation Tests', () => {
     });
 
     it('Should anchor GoDaddy intermediate to the built-in GoDaddy root', async () => {
-        const rootStore = RootStore.create();
+        // The leaf check runs last, so reaching it means the intermediate is anchored to the root
         const certs = getCerts(fixtures.godaddyIntermediate);
-
-        const chain = validatedChain(certs, rootStore, new Date('2026-06-01T00:00:00.000Z'));
-        expect(chain).to.exist;
-        expect(chain.length).to.equal(1);
+        const err = await expectChainError(certs, '2026-06-01T00:00:00.000Z', 'CERTIFICATE_VERIFICATION_ERROR');
+        expect(err.message).to.equal('Leaf certificate must not be a certificate authority');
     });
 
     it('Should reject a leaf with a forged signature', async () => {

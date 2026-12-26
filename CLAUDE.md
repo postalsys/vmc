@@ -9,6 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Use Conventional Commit format for all commit messages.
 - Keep the year in LICENSE up to date.
 - Always pin dependencies to exact versions in package.json (e.g. `"1.2.3"`, never `"^1.2.3"` or `"~1.2.3"`).
+- Runtime dependencies must be loadable as CommonJS. vmc is required by mailauth (`../mailauth`), whose CLI is bundled into a `@yao-pkg/pkg` binary that cannot load ES modules. `@peculiar/*` 3.x is ESM only, so the whole family stays on 2.x, and `chai` stays on 4.x for the same reason in the tests (both are in `reject` in `.ncurc.js`).
 
 ## Project Overview
 
@@ -45,7 +46,7 @@ npm run root-store
 ### Core Modules
 
 - `lib/parse-vmc.js` - ASN.1 parser for VMC certificates. Extracts embedded SVG logos from the logotype extension (OID 1.3.6.1.5.5.7.1.12). Handles gzip-compressed data URLs.
-- `lib/validated-chain.js` - Certificate chain validation. Verifies chain integrity, expiration dates, CA flags, and BIMI Extended Key Usage (OID 1.3.6.1.5.5.7.3.31).
+- `lib/validated-chain.js` - Certificate chain validation. Verifies certificate order and issuers, the signature of every link, expiration dates, CA flags (issuers must be CAs, the leaf must not be), path length limits, and BIMI Extended Key Usage (OID 1.3.6.1.5.5.7.3.31).
 - `lib/root-store.js` - `RootStore` class manages trusted root certificates loaded from `data/root-store.json`.
 - `lib/cert-info.js` - Extracts human-readable certificate information (subject, issuer, dates, etc.).
 - `lib/tools.js` - Utilities: PEM bundle parsing, certificate loading, subject parsing with VMC-specific OIDs.
